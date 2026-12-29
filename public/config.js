@@ -20,11 +20,10 @@ window.INVITE = {
   //    (xem google-apps-script/README.md). Dữ liệu sẽ lưu vào Google Sheet của bạn.
   // Mascot 3D ở màn mở đầu (mascot3d.js).
   //  - Có file model .glb/.gltf (bạn được phép sử dụng) -> đặt đường dẫn vào `model`, web tự dùng model đó.
-  //  - Không có file hoặc tải lỗi -> dùng nhân vật 3D dựng sẵn bằng code: `builtin` = 'pim' (chim cánh cụt) hoặc 'mochi'.
+  //  - Để trống hoặc tải lỗi -> dùng Mochi 3D dựng bằng code (cũng là nhân vật khách tuỳ biến trong hậu trường).
   //  - Máy không hỗ trợ WebGL -> tự quay về nhân vật 2D.
   mascot3d: {
-    model: 'assets/models/mascot.glb',
-    builtin: 'pim',
+    model: '',        // vd. 'assets/models/mascot.glb' (chỉ thay mascot ở màn mở đầu)
     scale: 1,        // phóng to/thu nhỏ model riêng
     offsetY: 0,      // nâng/hạ model riêng
     rotateY: 0,      // xoay model riêng (độ)
