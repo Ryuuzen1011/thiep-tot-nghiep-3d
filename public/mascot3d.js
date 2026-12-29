@@ -53,8 +53,9 @@ function start() {
   const stage = new THREE.Group(); // nhận chuyển động phản ứng (nhảy, xoay…)
   scene.add(stage);
 
-  // ---------- nhân vật gốc "Mochi" ----------
-  const mochi = buildMochi();
+  // ---------- nhân vật dựng sẵn: "Pim" (chim cánh cụt, mặc định) hoặc "Mochi" ----------
+  const builtinName = cfg.builtin === 'mochi' ? 'mochi' : 'pim';
+  const mochi = builtinName === 'mochi' ? buildMochi() : buildPim();
   stage.add(mochi.root);
   let custom = null, mixer = null, clips = [], idleAction = null;
 
@@ -97,8 +98,8 @@ function start() {
         idleAction = mixer.clipAction(idle); idleAction.play();
       }
       host.dataset.model = 'custom';
-    }, undefined, () => { host.dataset.model = 'mochi'; /* không có file model riêng: giữ Mochi */ });
-  } else host.dataset.model = 'mochi';
+    }, undefined, () => { host.dataset.model = builtinName; /* không có file model riêng: giữ nhân vật dựng sẵn */ });
+  } else host.dataset.model = builtinName;
 
   // ---------- tương tác ----------
   const REACT = [
@@ -381,4 +382,137 @@ function heartGeo(k) {
   const s = new THREE.Shape();
   s.moveTo(0, -k); s.bezierCurveTo(-k * 1.6, -k * 0.1, -k * 0.9, k * 1.1, 0, k * 0.45); s.bezierCurveTo(k * 0.9, k * 1.1, k * 1.6, -k * 0.1, 0, -k);
   return new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false });
+}
+
+// ======================================================================
+// "Pim": chim cánh cụt hologram, nhân vật gốc của thiệp.
+// Lưng hồng-magenta, bụng kem, đầu cánh cyan, mỏ/chân vàng nhạt, viên pha lê lăng kính trên đỉnh mũ,
+// đội mũ tốt nghiệp, khăn vàng + nơ cyan, cầm bằng ở cánh trái.
+// ======================================================================
+function buildPim() {
+  const tones = new Uint8Array([105, 185, 255]);
+  const grad = new THREE.DataTexture(tones, 3, 1, THREE.RedFormat);
+  grad.minFilter = grad.magFilter = THREE.NearestFilter; grad.needsUpdate = true;
+  const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: grad, ...extra });
+  const OUTLINE = new THREE.MeshBasicMaterial({ color: 0x1c1240, side: THREE.BackSide });
+  const BACK = toon(0xe25bb8), BACK_D = toon(0xb83f98), BELLY = toon(0xfff1e6), TIP = toon(0x6fe3ff),
+    BEAK = toon(0xffd27a), FEET = toon(0xffbf5e), GOLD = toon(0xffcf5a), PAPER = toon(0xfff4dc), RED = toon(0xe8445a),
+    CAP = toon(0x1b1638), BOARD = toon(0x241d4a),
+    CRYSTAL = new THREE.MeshToonMaterial({ color: 0xbff6ff, gradientMap: grad, emissive: 0x5a3cff, emissiveIntensity: 0.35, transparent: true, opacity: 0.92 }),
+    INK = new THREE.MeshBasicMaterial({ color: 0x1c1240 }), WHITE = new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    IRIS = new THREE.MeshBasicMaterial({ color: 0x8a5cff }), CYAN = new THREE.MeshBasicMaterial({ color: 0x7fe9ff }),
+    BLUSH = new THREE.MeshBasicMaterial({ color: 0xff7aa8, transparent: true, opacity: 0.6, depthWrite: false });
+
+  const mesh = (geo, mat, outline = 0.05, parent) => {
+    const m = new THREE.Mesh(geo, mat);
+    if (outline) { const o = new THREE.Mesh(geo, OUTLINE); o.scale.setScalar(1 + outline); m.add(o); }
+    if (parent) parent.add(m);
+    return m;
+  };
+  const sph = (r, w = 32, h = 20) => new THREE.SphereGeometry(r, w, h);
+  const root = new THREE.Group();
+  const bodyG = new THREE.Group(); root.add(bodyG);
+
+  // thân tròn như quả trứng + bụng kem
+  const body = mesh(sph(0.72, 48, 32), BACK, 0.035, bodyG); body.position.y = 0.72; body.scale.set(1, 1.02, 0.92);
+  const belly = mesh(sph(0.6, 40, 28), BELLY, 0, bodyG); belly.position.set(0, 0.66, 0.2); belly.scale.set(0.86, 0.92, 0.85);
+  const tail = mesh(new THREE.ConeGeometry(0.16, 0.3, 16), BACK_D, 0.06, bodyG); tail.position.set(0, 0.22, -0.62); tail.rotation.x = -2.2;
+  for (const s of [-1, 1]) { // chân
+    const f = mesh(sph(0.16, 24, 16), FEET, 0.07, bodyG); f.position.set(0.24 * s, 0.05, 0.28); f.scale.set(1.15, 0.45, 1.5); f.rotation.y = 0.25 * s;
+  }
+  // khăn vàng + nơ cyan
+  for (const s of [-1, 1]) {
+    const st = mesh(new THREE.BoxGeometry(0.12, 0.78, 0.05), GOLD, 0.06, bodyG);
+    st.position.set(0.2 * s, 0.78, 0.6); st.rotation.set(-0.35, 0, 0.28 * s);
+  }
+  const bow = new THREE.Group(); bow.position.set(0, 0.97, 0.66); bow.scale.setScalar(0.85); bodyG.add(bow);
+  for (const s of [-1, 1]) { const w = mesh(new THREE.ConeGeometry(0.1, 0.18, 4), TIP, 0.06, bow); w.position.x = 0.09 * s; w.rotation.z = -Math.PI / 2 * s; }
+  mesh(sph(0.05, 12, 10), TIP, 0.08, bow);
+
+  // cánh (khớp vai để vẫy), đầu cánh màu cyan
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const pivot = new THREE.Group(); pivot.position.set(0.62 * s, 0.98, 0); bodyG.add(pivot);
+    const fl = mesh(sph(0.2, 24, 16), BACK, 0.06, pivot); fl.position.y = -0.3; fl.scale.set(0.42, 1.25, 0.8);
+    const tip = mesh(sph(0.11, 16, 12), TIP, 0, pivot); tip.position.set(0.01 * s, -0.52, 0); tip.scale.set(0.6, 0.9, 0.9);
+    pivot.rotation.z = 0.28 * s; arms.push(pivot);
+  }
+  const dip = new THREE.Group(); arms[0].add(dip); dip.position.set(0.02, -0.5, 0.16); dip.rotation.set(0.25, 0, 1.15);
+  mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.6, 20), PAPER, 0.08, dip);
+  mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.09, 20), RED, 0, dip);
+
+  // đầu
+  const head = new THREE.Group(); head.position.y = 1.52; root.add(head);
+  mesh(sph(0.6, 48, 32), BACK, 0.04, head).scale.set(1.08, 0.96, 1);
+  // mặt kem hình trái tim (2 khối tròn chồng nhau)
+  for (const s of [-1, 1]) { const m = mesh(sph(0.34, 32, 20), BELLY, 0, head); m.position.set(0.17 * s, -0.04, 0.3); m.scale.set(1, 1.05, 0.7); }
+  const chin = mesh(sph(0.3, 32, 20), BELLY, 0, head); chin.position.set(0, -0.2, 0.32); chin.scale.set(1.1, 0.7, 0.7);
+
+  const face = new THREE.Group(); face.position.z = 0.56; head.add(face);
+  const flat = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 0.35, p = face) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); p.add(m); return m; };
+  const eyes = { normal: new THREE.Group(), happy: new THREE.Group(), star: new THREE.Group(), love: new THREE.Group(), surprised: new THREE.Group(), dizzy: new THREE.Group() };
+  const blinkers = [];
+  for (const s of [-1, 1]) {
+    const x = 0.19 * s, y = 0.04;
+    const e = new THREE.Group(); e.position.set(x, y, 0); eyes.normal.add(e); blinkers.push(e);
+    flat(sph(0.12, 24, 16), INK, 0, 0, 0, 0.85, 1.1, 0.35, e);
+    flat(sph(0.08, 24, 16), IRIS, 0, -0.035, 0.03, 0.9, 0.75, 0.3, e);
+    flat(sph(0.045, 16, 12), CYAN, 0, -0.065, 0.045, 1, 0.6, 0.25, e);
+    flat(sph(0.038, 16, 12), WHITE, -0.035, 0.05, 0.06, 1, 1, 0.4, e);
+    flat(sph(0.017, 12, 10), WHITE, 0.03, -0.045, 0.065, 1, 1, 0.4, e);
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 8, 20, Math.PI), INK); arc.position.set(x, y - 0.02, 0.02); eyes.happy.add(arc);
+    const st = new THREE.Mesh(starGeo(0.1, 0.045), toon(0xffd36b)); st.position.set(x, y, 0.03); eyes.star.add(st);
+    const ht = new THREE.Mesh(heartGeo(0.09), new THREE.MeshBasicMaterial({ color: 0xff4f8b })); ht.position.set(x, y - 0.03, 0.03); eyes.love.add(ht);
+    const big = new THREE.Group(); big.position.set(x, y, 0); eyes.surprised.add(big);
+    flat(sph(0.11, 24, 16), INK, 0, 0, 0, 1, 1, 0.35, big); flat(sph(0.042, 16, 12), WHITE, -0.03, 0.035, 0.05, 1, 1, 0.4, big);
+    const sp = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.015, 6, 24, Math.PI * 3.2), INK); sp.position.set(x, y, 0.02); eyes.dizzy.add(sp);
+    flat(starGeo(0.07, 0.035), BLUSH, 0.36 * s, -0.13, -0.08, 1, 1, 1); // má hồng hình ngôi sao
+  }
+  Object.values(eyes).forEach((g) => face.add(g));
+  // mỏ tròn nhỏ màu vàng nhạt (mở ra khi ngạc nhiên/cười lớn)
+  const beakTop = mesh(new THREE.ConeGeometry(0.075, 0.13, 20), BEAK, 0.08, face); beakTop.position.set(0, -0.1, 0.06); beakTop.rotation.x = Math.PI / 2; beakTop.scale.set(1.3, 1, 0.7);
+  const beakLow = mesh(new THREE.ConeGeometry(0.06, 0.09, 20), toon(0xf0a84a), 0.08, face); beakLow.position.set(0, -0.15, 0.04); beakLow.rotation.x = Math.PI / 2 + 0.5; beakLow.scale.set(1.2, 1, 0.6);
+
+  // mũ tốt nghiệp + viên pha lê + tua
+  const cap = new THREE.Group(); cap.position.set(0, 0.48, 0); cap.rotation.set(-0.12, 0, 0.08); head.add(cap);
+  mesh(new THREE.CylinderGeometry(0.38, 0.41, 0.19, 32), CAP, 0.04, cap);
+  const board = mesh(new THREE.BoxGeometry(0.98, 0.06, 0.98), BOARD, 0.03, cap); board.position.y = 0.12; board.rotation.y = Math.PI / 4;
+  const crystal = mesh(new THREE.OctahedronGeometry(0.11, 0), CRYSTAL, 0.08, cap); crystal.position.y = 0.34; crystal.scale.set(0.8, 1.35, 0.8);
+  mesh(sph(0.05, 16, 12), GOLD, 0, cap).position.y = 0.16;
+  const hang = new THREE.Group(); hang.position.set(-0.48, 0.16, 0.48); cap.add(hang);
+  const cord = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.68, 6), GOLD, 0, cap); cord.position.set(-0.24, 0.16, 0.24); cord.rotation.set(Math.PI / 2, 0, Math.PI / 4);
+  mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.34, 6), GOLD, 0, hang).position.y = -0.17;
+  mesh(new THREE.ConeGeometry(0.06, 0.15, 12), GOLD, 0, hang).position.y = -0.38;
+
+  let current = '';
+  function setFace(type) {
+    if (type === current) return;
+    current = type;
+    const eye = eyes[type] ? type : 'normal';
+    for (const [k, g] of Object.entries(eyes)) g.visible = k === eye;
+    const open = type === 'surprised' || type === 'dizzy' || type === 'star' || type === 'happy';
+    beakLow.rotation.x = Math.PI / 2 + (open ? 0.95 : 0.5);
+    beakLow.position.y = open ? -0.17 : -0.15;
+  }
+  setFace('normal');
+
+  function update(t, dt, { lookX, lookY, blink, wave, beat }) {
+    const breathe = Math.sin(t * 2.2);
+    // lắc lư sang hai bên kiểu chim cánh cụt + nhún theo nhạc
+    root.position.y = Math.abs(Math.sin(t * 2.2)) * 0.03 + beat * 0.05;
+    root.rotation.z = Math.sin(t * 2.2) * 0.045;
+    bodyG.scale.set(1 + breathe * 0.012, 1 - breathe * 0.012, 1 + breathe * 0.012);
+    head.rotation.y = lookX * 0.45;
+    head.rotation.x = lookY * 0.25 + Math.sin(t * 1.1) * 0.02;
+    head.rotation.z = Math.sin(t * 1.4) * 0.05 - lookX * 0.06;
+    for (const b of blinkers) b.scale.y = blink;
+    hang.rotation.z = Math.sin(t * 2.6) * 0.25 - lookX * 0.2;
+    hang.rotation.x = Math.cos(t * 2.1) * 0.15;
+    crystal.rotation.y = t * 1.2;
+    crystal.position.y = 0.34 + Math.sin(t * 2) * 0.03;
+    arms[0].rotation.z = -0.28 - Math.sin(t * 2.2) * 0.05;
+    arms[1].rotation.z = wave ? 2.3 + wave * 0.4 : 0.28 + Math.sin(t * 2.2 + 1) * 0.08;
+    arms[1].rotation.x = wave ? -0.25 : 0;
+  }
+  return { root, setFace, update };
 }

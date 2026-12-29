@@ -1,6 +1,6 @@
 # Model 3D cho mascot
 
-Mặc định web dùng **Mochi**, mascot 3D gốc dựng bằng code trong `mascot3d.js`.
+Mặc định web dùng **Pim** (chim cánh cụt hologram), mascot 3D gốc dựng bằng code trong `mascot3d.js`. Đổi `builtin: 'mochi'` trong `config.js` để dùng Mochi.
 
 Muốn dùng model của riêng bạn:
 1. Chuẩn bị file **`.glb`** (khuyên dùng) hoặc `.gltf`, nên dưới 5 MB để điện thoại tải nhanh.
