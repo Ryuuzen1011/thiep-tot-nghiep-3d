@@ -336,7 +336,7 @@ function buildMochi(input) {
   // ---------- chuyển động mỗi khung hình ----------
   function update(t, s) {
     const breathe = Math.sin(t * 2.2);
-    root.position.y = breathe * 0.025 + (s.beat || 0) * 0.05;
+    root.position.y = breathe * 0.025;
     bodyG.scale.set(1 + breathe * 0.012, 1 - breathe * 0.012, 1 + breathe * 0.012);
     head.rotation.y = s.lookX * 0.45;
     head.rotation.x = s.lookY * 0.25 + Math.sin(t * 1.1) * 0.02;
@@ -503,10 +503,11 @@ class Viewer {
     this.lastFrame = ts;
     const t = now(), dt = this.lastT ? Math.min(t - this.lastT, 0.1) : 0; this.lastT = t;
     const s = this.state, st = this.stage;
-    s.beat = (window.StageBeat && window.StageBeat.beat) || 0;
+    const sb = window.StageBeat || {};
+    s.beat = sb.live ? Math.max(sb.kick || 0, (s.beat || 0) - dt * 4) : 0; // nhún theo từng nhịp trống
     if (t - s.lastLook > 4 && Math.random() < 0.004) { s.tx = (Math.random() - 0.5) * 1.2; s.ty = (Math.random() - 0.5) * 0.6; s.lastLook = t - 2.5; }
     s.lookX += (s.tx - s.lookX) * Math.min(1, dt * 6); s.lookY += (s.ty - s.lookY) * Math.min(1, dt * 6);
-    st.position.set(0, 0, 0); st.rotation.set(0, 0, 0); st.scale.set(1, 1, 1); s.wave = 0;
+    st.position.set(0, 0, 0); st.rotation.set(0, 0, 0); st.scale.set(1 + s.beat * 0.05, 1 - s.beat * 0.07, 1 + s.beat * 0.05); s.wave = 0;
     const a = this.action;
     if (a) {
       const p = (t - a.t0) / a.dur;

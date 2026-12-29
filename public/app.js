@@ -68,7 +68,8 @@
     if (cur === 's-done' && state.rsvp) V().show($('#card-char'), state.char);
   });
 
-  // ---------- intro ----------  $('#intro-name').textContent = CFG.graduate;
+  // ---------- intro ----------
+  $('#intro-name').textContent = CFG.graduate;
   V().show($('#intro-char'), INTRO_LOOK, { intro: true });
   if (state.rsvp) $('#btn-review').classList.remove('hidden');
   $('#btn-start').onclick = () => { go('s-story'); startStory(); };
