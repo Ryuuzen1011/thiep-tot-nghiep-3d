@@ -35,6 +35,7 @@ window.INVITE = {
   // Nhạc tự phát khi khách bấm "Mở vé" (trình duyệt chặn tự phát trước khi người dùng bấm).
   music: {
     src: 'assets/music/stars-converge.mp3',
+    beats: 'assets/music/stars-converge.beats.json', // bản đồ nhịp trống cho hiệu ứng (tools/beatmap.html)
     title: 'Stars Converge',
     artist: 'DJ Sona, Tsu Nami · Teamfight Tactics',
     volume: 0.45, // 0 → 1
